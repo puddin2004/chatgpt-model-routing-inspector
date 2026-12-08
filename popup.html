@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title></title>
+  <link rel="stylesheet" href="popup.css">
+  <script src="popup.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="heading">
+      <h1></h1>
+      <p id="status" role="status"></p>
+    </div>
+    <button id="refresh" class="refresh" type="button" disabled>
+      <svg class="refresh-icon" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M13.5 8a5.5 5.5 0 1 1-1.61-3.89" />
+        <path d="M13.5 2.5v3h-3" />
+      </svg>
+      <span class="refresh-label"></span>
+    </button>
+  </header>
+  <p id="notice" class="notice" role="alert" hidden></p>
+  <ol id="replies" class="replies"></ol>
+
+  <template id="reply-template">
+    <li class="reply">
+      <details>
+        <summary>
+          <span class="line">
+            <span class="preview"></span>
+            <span class="badge" hidden></span>
+          </span>
+          <span class="meta">
+            <span class="model"><i class="dot" aria-hidden="true"></i><span class="model-name"></span></span>
+            <span class="effort" hidden><span class="effort-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="effort-name"></span></span>
+            <svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 4l4 4-4 4" /></svg>
+          </span>
+        </summary>
+        <dl class="raw"></dl>
+      </details>
+    </li>
+  </template>
+</body>
+</html>
