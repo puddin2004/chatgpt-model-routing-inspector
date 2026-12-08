@@ -2,6 +2,8 @@
 
 ## 2026-12-08
 
+- 执行者 Astra。在双语 README 中添加 GitHub Issues 反馈入口，说明复现信息和公开截图的隐私处理。
+
 - 执行者 Astra。重写 README 中英文安装与首次使用说明，补充 ZIP 下载入口、解压目录识别、安装成功标志、工具栏入口和弹窗状态说明。
 
 - 执行者 Astra。确认真实登录对话的弹窗能显示多种模型标识与推理档位，并观察到「请求最新」成功。采用「ChatGPT 模型路由检查器 / ChatGPT Model Routing Inspector」作为发布名称，补充模型路由与回答质量的说明，按小星确认添加 MIT 许可证。通过 GitHub Desktop 公开推送首个提交 `94ad39b`，以未认证的 GitHub API 请求核对公开可见性、MIT 许可证和远程提交 SHA。

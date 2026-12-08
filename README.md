@@ -30,6 +30,12 @@
 
 主标签优先使用 `resolved_model_slug`，其次使用 `model_slug`。`default_model_slug` 在展开详情中单独标为默认模型。模型名和推理档位来自服务端字段，缺失时按缺失处理。
 
+### 问题反馈
+
+遇到问题或有功能建议，可以到 [GitHub Issues](https://github.com/puddin2004/chatgpt-model-routing-inspector/issues) 搜一下是否已有讨论。如果没有，点 **New issue** 发一条，中英文都可以。
+
+报告问题时，请附上 Chrome 和扩展的版本、触发问题的步骤、预期结果，以及实际看到的提示。如果附截图，记得遮住私人聊天内容、会话链接和账号信息。Issue 是公开的。
+
 ### 数据与兼容性
 
 扩展在 `chatgpt.com` 上读取当前对话的会话响应。「请求最新」使用你在当前网页的登录状态，按需请求 ChatGPT 网页的内部会话接口。页面脚本将完整会话内容筛选、截短后，再把消息 ID、短预览、模型字段、推理档位和创建时间交给弹窗。鉴权信息留在页面脚本中，列表缓存只存在标签页内存里。扩展没有定时轮询、持久存储或向第三方发送数据的功能。
@@ -63,6 +69,12 @@ Use desktop Chrome 123 or later. You'll download and load the extension from Git
 4. Click **Fetch latest** if a recent reply is missing or the popup says **Waiting for conversation data**. **No new replies yet** means the request found nothing new to add. If you see **The page script is out of date**, open `chrome://extensions`, click the extension card's **reload icon**, then refresh the ChatGPT conversation.
 
 The main label uses `resolved_model_slug` when available and falls back to `model_slug`. Expanded details show `default_model_slug` separately. Model and reasoning-effort labels come from the response fields, and fields may be absent.
+
+### Report a problem
+
+For bugs or feature requests, check [GitHub Issues](https://github.com/puddin2004/chatgpt-model-routing-inspector/issues) for an existing discussion. If there isn't one, click **New issue**. English and Chinese are both welcome.
+
+For bug reports, include your Chrome and extension versions, the steps to reproduce the problem, what you expected, and what you saw. Issues are public. Please redact private chat content, conversation links, and account details from any screenshots.
 
 ### Data and compatibility
 
