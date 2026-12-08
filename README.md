@@ -12,12 +12,21 @@
 
 截图来自 Chrome 中渲染的扩展界面，使用演示会话数据。弹窗跟随 Chrome 的显示语言，支持简体中文和英文。其他语言显示英文。
 
-### 安装与使用
+### 安装到 Chrome
 
-1. 下载并解压项目源码。在 GitHub 上可以用 **Code → Download ZIP**。
-2. 打开 Chrome 的 `chrome://extensions`，启用**开发者模式**，点**加载已解压的扩展程序**，选择包含 `manifest.json` 的目录。需要 Chrome 123 或更高版本。
-3. 刷新一个已登录的 ChatGPT 对话页，在 Chrome 工具栏的拼图菜单里打开 **ChatGPT 模型路由检查器**（英文界面为 **ChatGPT Model Routing Inspector**）。
-4. 列表按时间倒序显示。点某条回复查看原始字段和创建时间。最新回复还没出现在列表里时，点**请求最新**。
+需要电脑上的 Chrome 123 或更新版本。扩展从 GitHub 下载后手动加载，不需要 Git、Node.js 或命令行。
+
+1. **下载。** 点击[下载 ZIP](https://github.com/puddin2004/chatgpt-model-routing-inspector/archive/refs/heads/main.zip)，或者在 GitHub 项目首页点绿色的 **Code → Download ZIP**。
+2. **解压。** 在「下载」里找到 ZIP，Windows 上右键点**全部解压缩**，macOS 上双击压缩包。打开解压后的文件夹，找到和 `README.md` 并排的 `manifest.json`。记住这一层文件夹的位置，下一步要选它。
+3. **加载。** 在 Chrome 地址栏输入 `chrome://extensions` 并回车，打开右上角的**开发者模式**，再点**加载已解压的扩展程序**。在文件选择窗口中，选中刚才找到的那一层文件夹，通常叫 `chatgpt-model-routing-inspector-main`。选的是文件夹本身。如果 Chrome 提示找不到清单文件，再检查是不是多选了一层外层文件夹。
+4. **确认。** 扩展管理页出现「ChatGPT 模型路由检查器」或「ChatGPT Model Routing Inspector」的卡片就装好了。解压后的文件夹是 Chrome 加载扩展的位置，装好后也需要保留。
+
+### 第一次使用
+
+1. 在同一个 Chrome 窗口登录 [ChatGPT](https://chatgpt.com/)，打开一条**已经有助手回复**的对话。如果安装前就开着那条对话，先刷新一下。
+2. 留在对话页，点 Chrome 右上角的**拼图图标**，再点 **ChatGPT 模型路由检查器**。想以后少点一步，可以点它旁边的**图钉**，把扩展固定到工具栏。
+3. 列表每行对应一条助手回复，最新的在最上面。用第一行文字预览认出是哪条回复，再看下方的**模型标识**和有值时显示的**推理档位**。点开这一行可以看原始字段与创建时间。
+4. 刚收到的回复还没出现在列表里，或者弹窗说「还没读到这场对话的记录」，点右上角**请求最新**。「暂无新记录」表示这次请求没有补到新的回复。如果提示「页面里还是旧版脚本」，到 `chrome://extensions` 点扩展卡片上的**重新加载**，再刷新对话页。
 
 主标签优先使用 `resolved_model_slug`，其次使用 `model_slug`。`default_model_slug` 在展开详情中单独标为默认模型。模型名和推理档位来自服务端字段，缺失时按缺失处理。
 
@@ -37,12 +46,21 @@ Use the reported fields to investigate a suspected downgrade. Assess answer qual
 
 The screenshot shows the extension UI in Chrome with demo conversation data. The popup follows Chrome's display language. It is available in English and Simplified Chinese, with English as the fallback.
 
-### Install and use
+### Install in Chrome
 
-1. Download and extract the source. On GitHub, choose **Code → Download ZIP**.
-2. Open `chrome://extensions` in Chrome, enable **Developer mode**, choose **Load unpacked**, and select the folder containing `manifest.json`. Chrome 123 or newer is required.
-3. Refresh a signed-in ChatGPT conversation and open **ChatGPT Model Routing Inspector** (shown as **ChatGPT 模型路由检查器** in Simplified Chinese) from the Extensions menu in the toolbar.
-4. Replies appear newest first. Expand a reply to see its raw fields and creation time. Click **Fetch latest** if the most recent reply has yet to appear.
+Use desktop Chrome 123 or later. You'll download and load the extension from GitHub. You can do it all without Git, Node.js, or a terminal.
+
+1. **Download.** Click [Download ZIP](https://github.com/puddin2004/chatgpt-model-routing-inspector/archive/refs/heads/main.zip), or open the green **Code** menu on the GitHub repository page and choose **Download ZIP**.
+2. **Unzip.** Find the ZIP in Downloads. On Windows, right-click it and choose **Extract All**. On macOS, double-click it. Open the extracted folder and find `manifest.json` next to `README.md`. Remember the location of that folder for the next step.
+3. **Load.** Type `chrome://extensions` in Chrome's address bar and press Enter. Turn on **Developer mode** at the upper right, then click **Load unpacked**. In the folder picker, select the folder that directly contains `manifest.json`. It's usually named `chatgpt-model-routing-inspector-main`. Select the folder itself. If Chrome says the manifest is missing, you may have selected its parent folder.
+4. **Check.** The Extensions page should now show a card for **ChatGPT Model Routing Inspector** or **ChatGPT 模型路由检查器**. Chrome loads the extension from the extracted folder, so keep that folder after installation.
+
+### Use it for the first time
+
+1. In the same Chrome window, sign in to [ChatGPT](https://chatgpt.com/) and open a conversation that **already has an assistant reply**. If the conversation was already open when you installed the extension, refresh the tab.
+2. Stay on the conversation page. Click Chrome's **puzzle-piece icon** in the upper right, then select **ChatGPT Model Routing Inspector**. Click the **pin icon** next to its name if you'd like to keep it in the toolbar.
+3. Each row is an assistant reply, with the newest at the top. Find the reply by its text preview, then look below it for the **model identifier** and, when available, **reasoning effort**. Click the row to expand the raw fields and creation time.
+4. Click **Fetch latest** if a recent reply is missing or the popup says **Waiting for conversation data**. **No new replies yet** means the request found nothing new to add. If you see **The page script is out of date**, open `chrome://extensions`, click the extension card's **reload icon**, then refresh the ChatGPT conversation.
 
 The main label uses `resolved_model_slug` when available and falls back to `model_slug`. Expanded details show `default_model_slug` separately. Model and reasoning-effort labels come from the response fields, and fields may be absent.
 
