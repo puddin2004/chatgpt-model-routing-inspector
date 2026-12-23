@@ -41,22 +41,26 @@ function hueOf(text) {
 
 function rawFields(row, primaryKey) {
   const dl = document.createDocumentFragment();
+  const field = (key, name, tag) => [
+    name, row[key], tag, row.missing.includes(key) ? message("not_returned") : message("empty_value")
+  ];
   const fields = [
-    ["resolved_model_slug", row.resolved],
-    ["model_slug", row.model],
-    ["default_model_slug", row.fallback, message("default_model")],
-    ["thinking_effort", row.effort],
+    [message("field_source"), message("source_" + row.source)],
+    field("resolved", "resolved_model_slug"),
+    field("model", "model_slug"),
+    field("fallback", "default_model_slug", message("default_model")),
+    field("effort", "thinking_effort"),
     ["message_id", row.id],
     [message("created_at"), Number.isFinite(row.time) ? localTime.format(row.time * 1000) : null]
   ];
-  for (const [key, value, tag] of fields) {
+  for (const [key, value, tag, unavailable] of fields) {
     const term = document.createElement("dt");
     const data = document.createElement("dd");
     term.textContent = key;
     if (value) {
       data.textContent = value;
     } else {
-      data.textContent = "—";
+      data.textContent = unavailable || "—";
       data.className = "is-null";
     }
     const label = key === primaryKey ? message("displayed_model") : tag;
@@ -155,8 +159,8 @@ async function load() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     tabId = tab?.id ?? null;
     const result = await chrome.tabs.sendMessage(tabId, { type: "get-reply-models" });
-    if (result?.protocol !== 3) {
-      // 协议 3 开始传递创建时间，旧版页面脚本需要重载。
+    if (result?.protocol !== 4) {
+      // 协议 4 增加字段来源与缺失状态，旧版页面脚本需要重载。
       statusLine.textContent = message("stale_script");
       showNotice("warn", message("reload_extension"));
       canRefresh = false;

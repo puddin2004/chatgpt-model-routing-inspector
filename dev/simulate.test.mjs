@@ -61,7 +61,7 @@ test("页面自身请求被旁读，并记住鉴权头；请求最新复用它�
   await new Promise(r => setTimeout(r, 10));
   let state = await env.ask("get-reply-models");
   assert.equal(state.state, "captured");
-  assert.equal(state.protocol, 3, "协议 3 的页面脚本会把时间传给弹窗");
+  assert.equal(state.protocol, 4);
   assert.equal(state.rows.length, 1);
   assert.equal(state.rows[0].preview, "先说结论：这个问题的关键…");
   assert.equal(state.rows[0].time, 100, "展开详情可以使用服务端创建时间");
@@ -166,7 +166,7 @@ test("只显示助手回复，过滤无频道的推理记录并保留纯图片�
   const captured = await env.ask("get-reply-models");
   const refreshed = await env.ask("refresh-reply-models");
   assert.deepEqual(captured.rows.map(row => row.id), [id(7), id(6), id(5)]);
-  assert.deepEqual(refreshed.rows, captured.rows);
+  assert.deepEqual(refreshed.rows, captured.rows.map(row => ({ ...row, source: "detail" })));
   assert.equal(refreshed.rows.at(-1).preview, null, "纯图片回复保留为无文字预览");
 });
 
@@ -183,4 +183,58 @@ test("隔离世界会拒绝伪造的超长预览与非法 ID", async () => {
   assert.equal(Array.from(rows[0].preview).length, 40);
   assert.equal(rows[0].model, null);
   assert.equal(rows[0].time, null);
+});
+
+test("详情与页面分别显示自身字段，缺失值不继承，区分未返回和空值", async () => {
+  const full = assistant(1, "full", 10);
+  const partial = { ...full, metadata: { model_slug: "gpt-5.6-sol-wm", thinking_effort: "standard" } };
+  const other = assistant(2, "cached", 11);
+  let messages = [full, other];
+  const env = setup({ server: () => json(payloadOf(messages)) });
+  const capture = async () => {
+    await env.page.fetch(`/backend-api/conversations/${conv}`, { headers: { authorization: "Bearer t" } });
+    await new Promise(resolve => setImmediate(resolve));
+    return (await env.ask("get-reply-models")).rows;
+  };
+  assert.equal((await capture())[1].source, "page");
+  messages = [partial];
+  const { rows } = await env.ask("refresh-reply-models");
+  assert.equal(rows[0].source, "cached");
+  assert.equal(rows[1].source, "detail");
+  assert.deepEqual(rows[1].missing, ["resolved", "fallback"]);
+  assert.equal(rows[1].resolved, null);
+  assert.equal(rows[1].fallback, null);
+  assert.equal(rows[1].model, "gpt-5.6-sol-wm");
+  messages = [{ ...full, metadata: { resolved_model_slug: "gpt-6-2", model_slug: "gpt-6-2", default_model_slug: null } }];
+  const row = (await capture())[1];
+  assert.equal(row.source, "page");
+  assert.deepEqual(row.missing, ["effort"]);
+  assert.equal(row.effort, null);
+  assert.equal(row.fallback, null);
+  assert.equal(row.resolved, "gpt-6-2");
+});
+
+test("临时对话的 Thinking 回复可缺少 resolved 字段，不从会话默认值推断", async () => {
+  const reply = assistant(1, "OK", 100);
+  reply.metadata = { model_slug: "gpt-6-2-thinking", default_model_slug: "gpt-6-2-thinking", thinking_effort: "standard" };
+  const env = setup({ server: path => path === "/api/auth/session" ? json({ accessToken: "t" })
+    : json({ ...payloadOf([reply]), default_model_slug: "auto" }) });
+  env.page.location.href += "?temporary-chat=true";
+  const { rows: [row] } = await env.ask("refresh-reply-models");
+  assert.deepEqual(row.missing, ["resolved"]);
+  assert.equal(row.resolved, null);
+  assert.equal(row.model, "gpt-6-2-thinking");
+  assert.equal(row.fallback, row.model);
+  assert.equal(row.effort, "standard");
+});
+
+test("未识别的详情格式应报错，保留已有字段来源", async () => {
+  let body = payloadOf([assistant(1, "ok", 1)]);
+  const env = setup({ server: path => path === "/api/auth/session" ? json({ accessToken: "t" }) : json(body) });
+  const initial = await env.ask("refresh-reply-models");
+  for (body of [{ unexpected: true }, { mapping: "invalid" }, { mapping: [1] }]) {
+    const result = await env.ask("refresh-reply-models");
+    assert.equal(result.error, "bad-response");
+    assert.deepEqual(result.rows, initial.rows);
+  }
 });

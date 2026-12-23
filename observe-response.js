@@ -41,14 +41,17 @@
   }
 
   function summarize(payload) {
+    if (!payload || typeof payload !== "object") return null;
+    const hasMapping = payload.mapping && typeof payload.mapping === "object" && !Array.isArray(payload.mapping);
     const messages = Array.isArray(payload.messages)
       ? payload.messages
-      : Object.values(payload.mapping || {}).map(node => node?.message);
+      : Object.values(hasMapping ? payload.mapping : {}).map(node => node?.message);
     if (!messages.length) {
       const messageList = Object.values(payload).find(value =>
         Array.isArray(value) && value.some(message => message?.author?.role === "assistant")
       );
       if (messageList) messages.push(...messageList);
+      else if (!hasMapping && !Array.isArray(payload.messages)) return null;
     }
 
     return messages.flatMap(message => {
@@ -124,7 +127,8 @@
         result = { error: `http-${response.status}` };
       } else {
         const payload = await response.json().catch(() => null);
-        result = payload && typeof payload === "object" ? { rows: summarize(payload) } : { error: "bad-response" };
+        const rows = summarize(payload);
+        result = rows ? { rows } : { error: "bad-response" };
       }
     } catch (error) {
       result = { error: typeof error?.code === "string" ? error.code : "network" };

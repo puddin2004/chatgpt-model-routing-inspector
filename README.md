@@ -26,7 +26,9 @@
 1. 在同一个 Chrome 窗口登录 [ChatGPT](https://chatgpt.com/)，打开一条**已经有助手回复**的对话。如果安装前就开着那条对话，先刷新一下。
 2. 留在对话页，点 Chrome 右上角的**拼图图标**，再点 **ChatGPT 模型路由检查器**。想以后少点一步，可以点它旁边的**图钉**，把扩展固定到工具栏。
 3. 列表每行对应一条助手回复，最新的在最上面。用第一行文字预览认出是哪条回复，再看下方的**模型标识**和有值时显示的**推理档位**。点开这一行可以看原始字段与创建时间。
-4. 刚收到的回复还没出现在列表里，或者弹窗说「还没读到这场对话的记录」，点右上角**请求最新**。「暂无新记录」表示这次请求没有补到新的回复。如果提示「页面里还是旧版脚本」，到 `chrome://extensions` 点扩展卡片上的**重新加载**，再刷新对话页。
+4. 刚收到的回复还没出现在列表里，或者弹窗说「还没读到这场对话的记录」，点右上角**请求最新**。「未补入回复」表示这次请求没有补到新的回复。如果提示「页面里还是旧版脚本」，到 `chrome://extensions` 点扩展卡片上的**重新加载**，再刷新对话页。
+
+展开后可查看模型字段来源。页面响应和「请求最新」分别显示各自收到的字段。同一条回复不会沿用上次的模型字段。「仅缓存」表示本次详情中没有这条回复。「未返回」表示该消息的 metadata 中缺少这个键。「空值或格式无效」表示键存在但值为空或未通过格式校验。补入的回复也可能是历史消息。
 
 主标签优先使用 `resolved_model_slug`，其次使用 `model_slug`。`default_model_slug` 在展开详情中单独标为默认模型。模型名和推理档位来自服务端字段，缺失时按缺失处理。
 
@@ -66,7 +68,9 @@ Use desktop Chrome 123 or later. You'll download and load the extension from Git
 1. In the same Chrome window, sign in to [ChatGPT](https://chatgpt.com/) and open a conversation that **already has an assistant reply**. If the conversation was already open when you installed the extension, refresh the tab.
 2. Stay on the conversation page. Click Chrome's **puzzle-piece icon** in the upper right, then select **ChatGPT Model Routing Inspector**. Click the **pin icon** next to its name if you'd like to keep it in the toolbar.
 3. Each row is an assistant reply, with the newest at the top. Find the reply by its text preview, then look below it for the **model identifier** and, when available, **reasoning effort**. Click the row to expand the raw fields and creation time.
-4. Click **Fetch latest** if a recent reply is missing or the popup says **Waiting for conversation data**. **No new replies yet** means the request found nothing new to add. If you see **The page script is out of date**, open `chrome://extensions`, click the extension card's **reload icon**, then refresh the ChatGPT conversation.
+4. Click **Fetch latest** if a recent reply is missing or the popup says **Waiting for conversation data**. **No replies added** means the request found nothing new to add. If you see **The page script is out of date**, open `chrome://extensions`, click the extension card's **reload icon**, then refresh the ChatGPT conversation.
+
+Expand a reply to see the source of its model fields. Each page response or manual fetch supplies its own values. Cached replies were absent from the latest fetch. “Not returned” means the key was absent in message metadata. “Empty or invalid” means the key existed but the value was empty or failed validation. Added replies may include older messages.
 
 The main label uses `resolved_model_slug` when available and falls back to `model_slug`. Expanded details show `default_model_slug` separately. Model and reasoning-effort labels come from the response fields, and fields may be absent.
 

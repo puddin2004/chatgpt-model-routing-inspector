@@ -15,21 +15,29 @@
   const currentConversation = () => /\/c\/([0-9a-f-]{36})\/?$/i.exec(location.pathname)?.[1];
   let sequence = 0;
 
-  function merge(conversationId, items) {
+  function merge(conversationId, items, fromDetail) {
     const rows = cache.get(conversationId) || new Map();
     const added = [];
+    if (fromDetail) {
+      for (const row of rows.values()) row.source = "cached";
+    }
     for (const item of items) {
       if (typeof item?.id !== "string" || !allowedId.test(item.id)) continue;
       const old = rows.get(item.id);
       if (!old) added.push(item.id);
+      // 同一条消息的模型字段须来自同一份响应，避免把上一次的值误当作本次结果。
+      const fields = {};
+      const missing = [];
+      for (const key of ["model", "resolved", "fallback", "effort"]) {
+        fields[key] = cleanLabel(item[key]);
+        if (!Object.hasOwn(item, key)) missing.push(key);
+      }
       rows.set(item.id, {
         id: item.id,
         seq: old?.seq ?? sequence++,
         time: Number.isFinite(item.time) && Math.abs(item.time) <= 8640000000000 ? item.time : old?.time ?? null,
-        model: cleanLabel(item.model) ?? old?.model ?? null,
-        resolved: cleanLabel(item.resolved) ?? old?.resolved ?? null,
-        fallback: cleanLabel(item.fallback) ?? old?.fallback ?? null,
-        effort: cleanLabel(item.effort) ?? old?.effort ?? null,
+        ...fields, missing,
+        source: fromDetail ? "detail" : "page",
         preview: cleanPreview(item.preview) ?? old?.preview ?? null
       });
     }
@@ -43,8 +51,7 @@
     if (!rows) return [];
     return Array.from(rows.values())
       .sort((a, b) => (b.time ?? -Infinity) - (a.time ?? -Infinity) || b.seq - a.seq)
-      .map(({ id, time, model, resolved, fallback, effort, preview }) =>
-        ({ id, time, model, resolved, fallback, effort, preview }));
+      .map(({ seq, ...row }) => row);
   }
 
   document.addEventListener("reply-model:conversation", event => {
@@ -64,7 +71,8 @@
       return;
     }
     if (!Array.isArray(record.rows)) return;
-    const added = merge(record.conversationId, record.rows);
+    if (record.requestId != null && !waiter) return; // 忽略超时后的迟到响应
+    const added = merge(record.conversationId, record.rows, !!waiter);
     waiter?.finish({ added });
   });
 
@@ -91,7 +99,7 @@
     if (sender.id !== chrome.runtime.id) return;
     if (message?.type !== "get-reply-models" && message?.type !== "refresh-reply-models") return;
     // protocol 让弹窗认出旧版内容脚本：解压扩展的弹窗文件改了立即生效，内容脚本要重新加载扩展并刷新页面才更新
-    const reply = value => sendReply({ protocol: 3, ...value });
+    const reply = value => sendReply({ protocol: 4, ...value });
     const conversationId = currentConversation();
     if (!conversationId) {
       reply({ state: "no-conversation" });
