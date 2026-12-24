@@ -15,7 +15,15 @@
   const currentConversation = () => /\/c\/([0-9a-f-]{36})\/?$/i.exec(location.pathname)?.[1];
   let sequence = 0;
 
-  function merge(conversationId, items, fromDetail) {
+  function cleanRoute(data) {
+    const route = {};
+    for (const key of ["requested", "requestedEffort", "stream", "streamEffort", "streamResolved",
+      "streamDefault", "server", "experience", "winner"]) route[key] = cleanLabel(data?.[key]);
+    for (const key of ["switched", "enabled"]) route[key] = typeof data?.[key] === "boolean" ? data[key] : null;
+    return route;
+  }
+
+  function merge(conversationId, items, fromDetail, stream) {
     const rows = cache.get(conversationId) || new Map();
     const added = [];
     if (fromDetail) {
@@ -25,6 +33,12 @@
       if (typeof item?.id !== "string" || !allowedId.test(item.id)) continue;
       const old = rows.get(item.id);
       if (!old) added.push(item.id);
+      const route = stream ? cleanRoute(item.route) : old?.route;
+      if (stream && old && ["page", "detail"].includes(old.source)) {
+        old.route = route;
+        if (!old.preview) old.preview = cleanPreview(item.preview);
+        continue;
+      }
       // 同一条消息的模型字段须来自同一份响应，避免把上一次的值误当作本次结果。
       const fields = {};
       const missing = [];
@@ -37,7 +51,8 @@
         seq: old?.seq ?? sequence++,
         time: Number.isFinite(item.time) && Math.abs(item.time) <= 8640000000000 ? item.time : old?.time ?? null,
         ...fields, missing,
-        source: fromDetail ? "detail" : "page",
+        source: stream ? "stream" : fromDetail ? "detail" : "page",
+        route,
         preview: cleanPreview(item.preview) ?? old?.preview ?? null
       });
     }
@@ -72,7 +87,7 @@
     }
     if (!Array.isArray(record.rows)) return;
     if (record.requestId != null && !waiter) return; // 忽略超时后的迟到响应
-    const added = merge(record.conversationId, record.rows, !!waiter);
+    const added = merge(record.conversationId, record.rows, !!waiter, !waiter && record.stream === true);
     waiter?.finish({ added });
   });
 
@@ -99,7 +114,7 @@
     if (sender.id !== chrome.runtime.id) return;
     if (message?.type !== "get-reply-models" && message?.type !== "refresh-reply-models") return;
     // protocol 让弹窗认出旧版内容脚本：解压扩展的弹窗文件改了立即生效，内容脚本要重新加载扩展并刷新页面才更新
-    const reply = value => sendReply({ protocol: 4, ...value });
+    const reply = value => sendReply({ protocol: 5, ...value });
     const conversationId = currentConversation();
     if (!conversationId) {
       reply({ state: "no-conversation" });

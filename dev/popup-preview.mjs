@@ -28,6 +28,15 @@ const stub = String.raw`
     { id: id(1), preview: preview("这段代码的问题在第 12 行…", "The issue is on line 12…"), resolved: null, model: null, fallback: "gpt-5", effort: null }
   ];
   const fresh = { id: id(7), preview: preview("补充一下刚才漏掉的第三点…", "One more thing to consider…"), resolved: "gpt-5-thinking", model: "gpt-5-thinking", fallback: "gpt-5", effort: "high", time: 1795781179.917382 };
+  for (const row of [...rows, fresh]) {
+    row.source = "page";
+    row.missing = ["model", "resolved", "fallback", "effort"].filter(key => row[key] == null);
+  }
+  rows[0].source = "stream";
+  rows[0].route = { requested: rows[0].model, stream: rows[0].model, server: rows[0].model,
+    requestedEffort: "high", streamEffort: "high", experience: "thinking", switched: false, enabled: true };
+  rows[1].route = { requested: "auto", stream: rows[1].model, server: rows[1].model };
+  rows[2].route = { stream: rows[2].model };
   const wait = ms => new Promise(r => setTimeout(r, ms));
   window.chrome = {
     i18n: {
@@ -42,13 +51,14 @@ const stub = String.raw`
     },
     tabs: {
       query: async () => [{ id: 1 }],
-      async sendMessage(tabId, message) { return { protocol: scenario === "stale" ? 2 : 3, ...(await this.answer(message)) }; },
+      async sendMessage(tabId, message) { return { protocol: scenario === "stale" ? 4 : 5, ...(await this.answer(message)) }; },
       async answer(message) {
         if (scenario === "noreceiver") throw new Error("Could not establish connection");
         if (scenario === "nochat") return { state: "no-conversation" };
         if (message.type === "get-reply-models") return scenario === "waiting" ? { state: "waiting", rows: [] } : { state: "captured", rows };
         await wait(900);
         if (scenario === "fail") return { state: "captured", rows, error: "http-401" };
+        for (const row of [...rows, fresh]) row.source = "detail";
         if (scenario === "waiting") return { state: "captured", rows, added: rows.map(r => r.id), hadRecords: false };
         if (scenario === "same") return { state: "captured", rows, added: [], hadRecords: true };
         return { state: "captured", rows: [fresh, ...rows], added: [fresh.id], hadRecords: true };

@@ -35,7 +35,7 @@ function setup({ server }) {
     Object.defineProperty(response, "url", { value: url.href });
     return response;
   };
-  const shared = { document, location, CustomEvent, Request, Headers, URL, JSON, setTimeout, clearTimeout, crypto, console };
+  const shared = { document, location, CustomEvent, TextDecoder, Request, Headers, URL, JSON, setTimeout, clearTimeout, crypto, console };
   const main = vm.createContext({ ...shared });
   main.window = main;
   main.fetch = pageFetch;
@@ -61,7 +61,7 @@ test("页面自身请求被旁读，并记住鉴权头；请求最新复用它�
   await new Promise(r => setTimeout(r, 10));
   let state = await env.ask("get-reply-models");
   assert.equal(state.state, "captured");
-  assert.equal(state.protocol, 4);
+  assert.equal(state.protocol, 5);
   assert.equal(state.rows.length, 1);
   assert.equal(state.rows[0].preview, "先说结论：这个问题的关键…");
   assert.equal(state.rows[0].time, 100, "展开详情可以使用服务端创建时间");
@@ -236,5 +236,94 @@ test("未识别的详情格式应报错，保留已有字段来源", async () =>
     const result = await env.ask("refresh-reply-models");
     assert.equal(result.error, "bad-response");
     assert.deepEqual(result.rows, initial.rows);
+  }
+});
+
+const endpoint = "/backend-api/f/conversation";
+const generation = { method: "POST", body: JSON.stringify({ model: "chosen", thinking_effort: "standard", prompt: "private" }) };
+const joinKeys = { request_id: "request", turn_exchange_id: "turn" };
+function events(n, stats = {}, meta = {}) {
+  const message = assistant(n, "你好", 20, { ...joinKeys, model_slug: "live", resolved_model_slug: undefined, ...meta });
+  message.status = "in_progress";
+  return [
+    { v: { conversation_id: conv, message: user(1) } },
+    { v: { conversation_id: conv, message } },
+    { p: "/message/content/parts/0", o: "append", v: "世界" },
+    { o: "patch", v: [
+      { p: "/message/status", o: "replace", v: "finished_successfully" },
+      { p: "/message/end_turn", o: "replace", v: true },
+      { p: "/message/metadata", o: "append", v: { is_complete: true } }
+    ] },
+    { type: "server_ste_metadata", conversation_id: conv, metadata: {
+      ...joinKeys, message_id: id(1), model_slug: "reported", did_auto_switch_to_reasoning: false,
+      is_autoswitcher_enabled: true, requested_model_experience: "thinking", secret: "private", ...stats
+    } },
+    { type: "message_stream_complete", conversation_id: conv }
+  ];
+}
+function sse(packets) {
+  const text = ": ping\r\n\r\ndata: bad\r\n\r\n" + packets.map(p =>
+    "event: delta\r\ndata: " + JSON.stringify(p) + "\r\n\r\n").join("") + "data: [DONE]\n\n";
+  const bytes = new TextEncoder().encode(text);
+  const body = new ReadableStream({ start(c) {
+    for (let i = 0; i < bytes.length; i += 7) c.enqueue(bytes.slice(i, i + 7));
+    c.close();
+  } });
+  return new Response(body, { headers: { "content-type": "text/event-stream; charset=utf-8" } });
+}
+const flush = () => new Promise(resolve => setImmediate(resolve));
+async function send(env, input = endpoint, init = generation) {
+  const raw = await (await env.page.fetch(input, init)).text();
+  assert.ok(raw.endsWith("[DONE]\n\n"));
+  await flush();
+  return (await env.ask("get-reply-models")).rows;
+}
+
+test("SSE 跨分块解析并按双键关联，详情不覆盖实时证据", async () => {
+  const env = setup({ server: path => path === endpoint ? sse(events(2))
+    : path === "/api/auth/session" ? json({ accessToken: "t" }) : json(payloadOf([assistant(2, "detail", 20)])) });
+  const records = [];
+  env.page.document.addEventListener("reply-model:conversation", e => records.push(e.detail));
+  const [live] = await send(env);
+  assert.equal(live.source, "stream");
+  assert.equal(live.preview, "你好世界");
+  assert.equal(live.route.server, "reported");
+  assert.equal(live.route.requested, "chosen");
+  assert.equal(live.route.stream, "live");
+  assert.equal(live.route.switched, false);
+  assert.equal(live.route.enabled, true);
+  assert.doesNotMatch(records.join(""), /private|request_id|turn_exchange_id|prompt/);
+  const refreshed = await env.ask("refresh-reply-models");
+  assert.equal(refreshed.rows.length, 1);
+  assert.equal(refreshed.rows[0].model, "gpt-5");
+  assert.deepEqual(refreshed.rows[0].route, live.route);
+  const [late] = await send(env);
+  assert.equal(late.source, "detail");
+  assert.deepEqual(late.route, live.route);
+});
+
+test("统计字段不跨轮次、请求或缺失键关联，Request 原对象仍可读", async () => {
+  for (const delta of [{ request_id: "other" }, { turn_exchange_id: "other" }, { request_id: null }]) {
+    const env = setup({ server: () => sse(events(3, delta)) });
+    const input = new Request("https://chatgpt.com" + endpoint, generation);
+    const [live] = await send(env, input, {});
+    assert.equal(live.route.requested, "chosen");
+    assert.equal(live.route.server, null);
+    assert.equal(live.route.switched, null);
+    assert.equal(await input.text(), generation.body);
+  }
+});
+
+test("过滤不完整、隐藏、非最终和跨会话事件，忽略其他路径及域名", async () => {
+  const other = events(2);
+  other[4].conversation_id = id(8);
+  const hidden = events(2, {}, { is_visually_hidden_from_conversation: true });
+  const thinking = events(2);
+  thinking[1].v.message.channel = "analysis";
+  for (const packets of [other, hidden, thinking, events(2).slice(0, 3)]) {
+    assert.deepEqual(await send(setup({ server: () => sse(packets) })), []);
+  }
+  for (const path of [endpoint + "/prepare", "https://example.org" + endpoint]) {
+    assert.deepEqual(await send(setup({ server: () => sse(events(2)) }), path), []);
   }
 });

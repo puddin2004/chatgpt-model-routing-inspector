@@ -75,6 +75,48 @@ function rawFields(row, primaryKey) {
   return dl;
 }
 
+function renderRoute(item, row) {
+  const section = item.querySelector(".route");
+  const route = row.route;
+  section.hidden = false;
+  if (!route) {
+    section.textContent = message("not_captured");
+    return;
+  }
+  const labels = [route.requested, route.stream, route.server];
+  const state = new Set(labels.filter(Boolean)).size > 1 ? "diff" : labels.every(Boolean) ? "match" : "partial";
+  section.dataset.state = state;
+  const title = document.createElement("strong");
+  title.textContent = message("route_" + state);
+  section.append(title);
+  const bool = value => typeof value === "boolean" ? message(value ? "yes" : "no") : null;
+  const fields = [
+    ["req_model", route.requested], ["live_model", route.stream], ["stats_model", route.server],
+    ["req_effort", route.requestedEffort], ["live_effort", route.streamEffort],
+    ["mode", route.experience], ["switched", bool(route.switched)], ["enabled", bool(route.enabled)]
+  ];
+  if (route.winner) fields.push(["winner", route.winner]);
+  if (row.source !== "stream") {
+    if (route.streamResolved) fields.push(["live_resolved", route.streamResolved]);
+    if (route.streamDefault) fields.push(["live_default", route.streamDefault]);
+    if (row.model && route.stream && row.model !== route.stream) {
+      const warning = document.createElement("div");
+      warning.className = "route-warning";
+      warning.textContent = message("detail_diff");
+      section.append(warning);
+    }
+  }
+  const dl = document.createElement("dl");
+  for (const [name, value] of fields) {
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = message(name);
+    dd.textContent = value || "—";
+    dl.append(dt, dd);
+  }
+  section.append(dl);
+}
+
 function renderRow(row, index, newIds) {
   const item = template.content.firstElementChild.cloneNode(true);
   const isNew = newIds.has(row.id);
@@ -110,6 +152,7 @@ function renderRow(row, index, newIds) {
   }
 
   const primaryKey = row.resolved ? "resolved_model_slug" : row.model ? "model_slug" : null;
+  renderRoute(item, row);
   item.querySelector(".raw").append(rawFields(row, primaryKey));
   return item;
 }
@@ -159,8 +202,8 @@ async function load() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     tabId = tab?.id ?? null;
     const result = await chrome.tabs.sendMessage(tabId, { type: "get-reply-models" });
-    if (result?.protocol !== 4) {
-      // 协议 4 增加字段来源与缺失状态，旧版页面脚本需要重载。
+    if (result?.protocol !== 5) {
+      // 协议 5 增加实时路由信息，旧版页面脚本需要重载。
       statusLine.textContent = message("stale_script");
       showNotice("warn", message("reload_extension"));
       canRefresh = false;

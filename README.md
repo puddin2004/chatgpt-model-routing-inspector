@@ -32,6 +32,12 @@
 
 主标签优先使用 `resolved_model_slug`，其次使用 `model_slug`。`default_model_slug` 在展开详情中单独标为默认模型。模型名和推理档位来自服务端字段，缺失时按缺失处理。
 
+### 实时路由
+
+安装或升级后先刷新聊天页。在同一标签页生成新回复，等生成结束后打开或重新打开弹窗，展开该条回复。扩展对比请求的 `model`、实时最终消息的 `model_slug` 和服务端统计的 `model_slug`，同时显示请求与回复的推理档位、请求模式和自动切换标记。可用标识不同只表示字符串有差异，不能据此断定切换了模型。三处相同也无法独立验证后台实际执行的模型。
+
+「请求最新」按消息 ID 合并详情，并保留已捕获的实时记录。刷新或关闭网页会清空实时记录，历史详情无法补回。未观察到完整的 SSE 最终回复时仍可查看会话详情。缺失的切换标记显示为「—」。
+
 ### 问题反馈
 
 遇到问题或有功能建议，可以到 [GitHub Issues](https://github.com/puddin2004/chatgpt-model-routing-inspector/issues) 搜一下是否已有讨论。如果没有，点 **New issue** 发一条，中英文都可以。
@@ -40,7 +46,7 @@
 
 ### 数据与兼容性
 
-扩展在 `chatgpt.com` 上读取当前对话的会话响应。「请求最新」使用你在当前网页的登录状态，按需请求 ChatGPT 网页的内部会话接口。页面脚本将完整会话内容筛选、截短后，再把消息 ID、短预览、模型字段、推理档位和创建时间交给弹窗。鉴权信息留在页面脚本中，列表缓存只存在标签页内存里。扩展没有定时轮询、持久存储或向第三方发送数据的功能。
+扩展在 `chatgpt.com` 上读取生成请求的模型和档位、实时响应副本及会话详情。请求 ID 和轮次 ID 同时匹配时才关联统计事件。「请求最新」使用你在当前网页的登录状态，按需请求 ChatGPT 网页的内部会话接口。页面脚本将完整会话内容筛选、截短后，再把消息 ID、短预览、模型字段、推理档位、路由标记和创建时间交给弹窗。鉴权信息留在页面脚本中，列表缓存只存在标签页内存里。扩展没有定时轮询、持久存储或向第三方发送数据的功能。
 
 这是独立项目。内部接口或响应字段变动时，扩展可能需要更新。更新源码后，在扩展管理页重新加载扩展，再刷新对话页。
 
@@ -74,6 +80,12 @@ Expand a reply to see the source of its model fields. Each page response or manu
 
 The main label uses `resolved_model_slug` when available and falls back to `model_slug`. Expanded details show `default_model_slug` separately. Model and reasoning-effort labels come from the response fields, and fields may be absent.
 
+### Live routing
+
+Refresh the chat page after installation or an update. Generate a reply in that tab, then open or reopen the popup after generation finishes. Expand the reply to compare the requested `model`, the streamed final message’s `model_slug`, and the server statistics’ `model_slug`. The panel also shows requested and streamed effort, requested mode and auto-switch flags. Different labels alone do not establish a switch. Matching labels cannot independently verify backend execution.
+
+Fetch latest merges details by message ID and preserves captured live observations. Refreshing or closing the tab clears live data. Historical details cannot restore it. If a completed SSE reply was missed, you can still fetch details. Missing switch flags appear as “—”.
+
 ### Report a problem
 
 For bugs or feature requests, check [GitHub Issues](https://github.com/puddin2004/chatgpt-model-routing-inspector/issues) for an existing discussion. If there isn't one, click **New issue**. English and Chinese are both welcome.
@@ -82,7 +94,7 @@ For bug reports, include your Chrome and extension versions, the steps to reprod
 
 ### Data and compatibility
 
-The extension reads the current conversation response on `chatgpt.com`. Fetch latest requests conversation details on demand from ChatGPT’s internal web endpoint using your existing sign-in. The page script passes message IDs, short excerpts, model fields, reasoning effort, and timestamps to the popup. Authentication data stays in the page script, and the reply list is held in tab memory. The extension performs no background polling, persistent storage, or third-party data transfers.
+The extension reads the requested model and effort, a copy of the event stream, and conversation details on `chatgpt.com`. Server statistics require matching request and turn exchange IDs. Fetch latest requests conversation details on demand from ChatGPT’s internal web endpoint using your existing sign-in. The page script passes message IDs, short excerpts, model fields, reasoning effort, routing flags, and timestamps to the popup. Authentication data stays in the page script, and the reply list is held in tab memory. The extension performs no background polling, persistent storage, or third-party data transfers.
 
 This is an independent project. Changes to the internal endpoint or response fields may require an update. After updating the source, reload the extension in Chrome and refresh the conversation page.
 
